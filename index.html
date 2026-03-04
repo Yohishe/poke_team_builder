@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="UTF-8">
+<title>Pokemon Team Builder</title>
+
+<style>
+
+body{
+    font-family: Arial;
+    background-color: lightpink;
+    padding: 30px;
+}
+
+.container{
+    background-color: white;
+    border: 6px solid coral;
+    border-radius: 40px;
+    padding: 25px;
+    max-width: 520px;
+    margin: auto;
+}
+
+h1{
+    text-align:center;
+}
+
+.center{
+    text-align:center;
+}
+
+img{
+    width:220px;
+}
+
+select{
+    width:200px;
+    margin:5px;
+}
+
+.teamTable{
+    margin-top:20px;
+    width:100%;
+    border-collapse:collapse;
+}
+
+.teamTable td{
+    border:2px solid black;
+    padding:10px;
+}
+
+.teamPokemonImage{
+    width:70px;
+    height:70px;
+    object-fit:contain;
+}
+
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>Pokemon Team Builder</h1>
+
+<div class="center">
+<label>Name or ID</label><br>
+<input id="pokemonSearchInput">
+<button onclick="searchPokemon()">Find</button>
+</div>
+
+<br>
+
+<div class="center">
+<img id="pokemonImage">
+</div>
+
+<div class="center">
+<audio id="pokemonCry" controls></audio>
+</div>
+
+<br>
+
+<div class="center">
+<select id="moveDropdown1"></select>
+<select id="moveDropdown2"></select><br>
+
+<select id="moveDropdown3"></select>
+<select id="moveDropdown4"></select>
+</div>
+
+<br>
+
+<div class="center">
+<button onclick="addPokemonToTeam()">Add To Team</button>
+</div>
+
+<div id="teamArea"></div>
+</div>
+
+<script> 
+const pokemonImageElement = document.getElementById("pokemonImage");
+const pokemonCryElement = document.getElementById("pokemonCry");
+
+const moveDropdown1 = document.getElementById("moveDropdown1");
+const moveDropdown2 = document.getElementById("moveDropdown2");
+const moveDropdown3 = document.getElementById("moveDropdown3");
+const moveDropdown4 = document.getElementById("moveDropdown4");
+
+const teamArea = document.getElementById("teamArea");
+
+let currentlyLoadedPokemon = null;
+let pokemonTeam = [];
+
+async function searchPokemon(){
+
+    const userInput = document.getElementById("pokemonSearchInput").value.toLowerCase();
+    const apiURL = "https://pokeapi.co/api/v2/pokemon/" + userInput;
+    let pokemonData;
+
+    const cachedData = localStorage.getItem(userInput);
+    if(cachedData){
+        pokemonData = JSON.parse(cachedData);
+    }
+    else{ //currently this caches permanently but its probably fine for the assignment
+
+        const response = await fetch(apiURL);
+
+        pokemonData = await response.json();
+
+        localStorage.setItem(userInput, JSON.stringify(pokemonData));
+    }
+    loadPokemonDataOntoPage(pokemonData);
+}
+
+function loadPokemonDataOntoPage(pokemonData){
+    currentlyLoadedPokemon = pokemonData;
+    pokemonImageElement.src =
+    pokemonData.sprites.other["official-artwork"].front_default;
+    pokemonCryElement.src = pokemonData.cries.latest;
+    const moveList = pokemonData.moves.map(m => m.move.name);
+
+    populateMoveDropdown(moveDropdown1, moveList);
+    populateMoveDropdown(moveDropdown2, moveList);
+    populateMoveDropdown(moveDropdown3, moveList);
+    populateMoveDropdown(moveDropdown4, moveList);
+}
+
+function populateMoveDropdown(dropdown, moveList){
+    dropdown.innerHTML = "";
+    moveList.forEach(move => {
+
+        const option = document.createElement("option");
+        option.value = move;
+        option.textContent = move;
+        dropdown.appendChild(option);
+    });
+}
+
+function addPokemonToTeam(){
+    if(!currentlyLoadedPokemon) return;
+    const selectedMoves = [
+
+        moveDropdown1.value,
+        moveDropdown2.value,
+        moveDropdown3.value,
+        moveDropdown4.value
+
+    ];
+    pokemonTeam.push({
+
+        name: currentlyLoadedPokemon.name,
+        image:
+        currentlyLoadedPokemon.sprites.other["official-artwork"].front_default,
+        moves: selectedMoves
+
+    });
+
+    displayTeam();
+}
+
+function displayTeam(){
+    let tableHTML = "<table class='teamTable'>";
+    pokemonTeam.forEach(pokemon => {
+
+        tableHTML += "<tr>";
+        tableHTML += `
+        <td>
+        <img src="${pokemon.image}" class="teamPokemonImage">
+        </td>
+        `;
+        tableHTML += "<td><ul>";
+        pokemon.moves.forEach(move => {
+            tableHTML += `<li>${move}</li>`;
+        });
+        tableHTML += "</ul></td>";
+        tableHTML += "</tr>";
+    });
+
+    tableHTML += "</table>";
+    teamArea.innerHTML = tableHTML;
+}
+
+</script>
+
+</body>
+</html>
